@@ -1,6 +1,6 @@
 # MIRUGA
 
-Prototipe konsinyasi Next.js dan Supabase dengan data demo sintetis. Login memakai Supabase Auth; stok, laporan penjualan, pemeriksaan agen, draf, keputusan dan audit memakai database. Dashboard utama masih berisi data contoh.
+Prototipe konsinyasi Next.js dan Supabase dengan data demo sintetis. Login memakai Supabase Auth; stok, laporan penjualan, pemeriksaan agen, draf, keputusan dan audit memakai database. Dashboard serta halaman daftar dan profil mitra masih berisi data contoh.
 
 ## Jalankan
 
