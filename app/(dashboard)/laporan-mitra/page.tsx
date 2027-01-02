@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ChevronDown, FileText, Search } from "lucide-react";
-import { partnerReports, statusStyles } from "@/lib/report-data";
+import { partnerReports, statusStyles } from "@/lib/data";
 
 const pageSize = 4;
 

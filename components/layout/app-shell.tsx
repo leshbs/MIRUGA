@@ -3,11 +3,12 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Activity, ArrowUpRight, ClipboardCheck, FileText, LayoutDashboard, Menu, ShieldCheck, X } from "lucide-react";
+import { Activity, ArrowUpRight, ClipboardCheck, FileText, LayoutDashboard, Menu, ShieldCheck, UsersRound, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const navigation = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/mitra", label: "Mitra", icon: UsersRound },
   { href: "/laporan-mitra", label: "Laporan mitra", icon: FileText },
   { href: "/hasil-agen", label: "Hasil agen", icon: Activity },
   { href: "/persetujuan", label: "Persetujuan", icon: ClipboardCheck },
@@ -21,7 +22,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return <div className="min-h-screen bg-[#f8f8f5] lg:flex">
     <a href="#konten" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-white focus:p-3">Lewati ke konten</a>
     {menuOpen && <button type="button" aria-label="Tutup navigasi" onClick={() => setMenuOpen(false)} className="fixed inset-0 z-30 bg-[#102c24]/40 lg:hidden" />}
-    <aside id="navigasi-utama" aria-label="Navigasi utama" className={cn("fixed inset-y-0 left-0 z-40 flex w-[260px] flex-col border-r border-[#e8ece8] bg-white px-5 py-7 transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0", menuOpen ? "translate-x-0" : "-translate-x-full")}>
+    <aside id="navigasi-utama" aria-label="Navigasi utama" className={cn("fixed inset-y-0 left-0 z-40 flex w-[260px] flex-col border-r border-[#e8ece8] bg-white px-5 py-7 transition-[transform,visibility] lg:visible lg:sticky lg:top-0 lg:h-screen lg:translate-x-0", menuOpen ? "visible translate-x-0" : "invisible -translate-x-full")}>
       <div className="flex items-center justify-between px-2">
         <Link href="/dashboard" onClick={() => setMenuOpen(false)} className="flex items-center gap-2.5" aria-label="MIRUGA, ke dashboard"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#246b55] text-white"><ShieldCheck size={22} /></span><span className="text-[19px] font-bold tracking-tight text-[#153c35]">MIRUGA<span className="text-[#75a78d]">.</span></span></Link>
         <button className="rounded-lg p-2 text-[#59756a] lg:hidden" aria-label="Tutup navigasi" onClick={() => setMenuOpen(false)}><X size={20} /></button>

@@ -17,7 +17,7 @@ Buka http://localhost:3000. Untuk memeriksa proyek gunakan `npm run lint` dan `n
 - `app/(dashboard)`: dashboard, laporan mitra, hasil agen, dan persetujuan.
 - `components/layout`: kerangka dan navigasi aplikasi.
 - `components/ui`: komponen antarmuka dasar.
-- `lib`: utilitas dan data contoh.
+- `lib`: utilitas, data contoh, dan state persetujuan.
 
 ## Batasan demo
 
