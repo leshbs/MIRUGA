@@ -1,0 +1,10 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { color-scheme: light; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #f8f8f5; color: #153c35; }
+button, input, select, textarea { font: inherit; }
+:focus-visible { outline: 3px solid #69a791; outline-offset: 3px; }
+::selection { background: #c9e4d5; }
