@@ -1,0 +1,46 @@
+-- Run on disposable PostgreSQL with Supabase-like auth schema and both migrations.
+begin;
+insert into auth.users values ('00000000-0000-0000-0000-000000000001'),('00000000-0000-0000-0000-000000000002');
+insert into public.businesses(id,name) values ('10000000-0000-0000-0000-000000000001','Demo');
+insert into public.business_policies(business_id) values ('10000000-0000-0000-0000-000000000001');
+insert into public.partners(id,business_id,name) values ('20000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000001','Mitra');
+insert into public.products(id,business_id,name) values ('30000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000001','Produk');
+insert into public.memberships(business_id,user_id,role,partner_id) values ('10000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001','owner',null),('10000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000002','partner','20000000-0000-0000-0000-000000000001');
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',true);
+select public.set_stock('10000000-0000-0000-0000-000000000001',null,'30000000-0000-0000-0000-000000000001',100,'stok awal','stock-central');
+select public.set_stock('10000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000001','30000000-0000-0000-0000-000000000001',30,'stok awal','stock-partner');
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',true);
+select public.submit_sales('10000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000001','30000000-0000-0000-0000-000000000001',(now() at time zone 'Asia/Jakarta')::date,2,'sale-1');
+select public.submit_sales('10000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000001','30000000-0000-0000-0000-000000000001',(now() at time zone 'Asia/Jakarta')::date,2,'sale-1');
+do $$ begin if (select quantity from public.stock_balances where partner_id is not null)<>28 then raise exception 'retry duplicated sale'; end if; end $$;
+select public.submit_sales('10000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000001','30000000-0000-0000-0000-000000000001',(now() at time zone 'Asia/Jakarta')::date-1,2,'sale-2');
+select public.submit_sales('10000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000001','30000000-0000-0000-0000-000000000001',(now() at time zone 'Asia/Jakarta')::date-2,2,'sale-3');
+select public.submit_sales('10000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000001','30000000-0000-0000-0000-000000000001',(now() at time zone 'Asia/Jakarta')::date-3,2,'sale-4');
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',true);
+do $$ declare result jsonb; begin result:=public.make_restock_draft('10000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000001','30000000-0000-0000-0000-000000000001'); if result->>'status'<>'data_not_ready' then raise exception 'four days must be insufficient'; end if; end $$;
+select public.submit_sales('10000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000001','30000000-0000-0000-0000-000000000001',(now() at time zone 'Asia/Jakarta')::date-4,2,'sale-5');
+do $$ declare result jsonb; pid uuid; begin
+ result:=public.make_restock_draft('10000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000001','30000000-0000-0000-0000-000000000001');
+ if result->>'status'<>'no_proposal' then raise exception 'expected no proposal with sufficient partner stock, got %',result; end if;
+ perform public.set_stock('10000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000001','30000000-0000-0000-0000-000000000001',0,'penyesuaian demo','stock-adjust');
+ result:=public.make_restock_draft('10000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000001','30000000-0000-0000-0000-000000000001'); pid:=(result->>'id')::uuid;
+ if result->>'status'<>'draft' or (result->>'quantity')::int<>20 then raise exception 'wrong calculation %',result; end if;
+ if (select reserved from public.stock_balances where partner_id is null)<>0 then raise exception 'draft reserved stock'; end if;
+ perform public.decide_proposal('10000000-0000-0000-0000-000000000001',pid,1,'approve',null,'approve-1');
+ perform public.decide_proposal('10000000-0000-0000-0000-000000000001',pid,1,'approve',null,'approve-1');
+ if (select reserved from public.stock_balances where partner_id is null)<>20 then raise exception 'approval not idempotent'; end if;
+ perform public.decide_proposal('10000000-0000-0000-0000-000000000001',pid,2,'cancel','batal','cancel-1');
+ if (select reserved from public.stock_balances where partner_id is null)<>0 then raise exception 'cancel failed'; end if;
+end $$;
+do $$ declare r jsonb; pid uuid; blocked boolean:=false; begin
+ r:=public.make_restock_draft('10000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000001','30000000-0000-0000-0000-000000000001'); pid:=(r->>'id')::uuid;
+ perform public.decide_proposal('10000000-0000-0000-0000-000000000001',pid,1,'edit','kebutuhan demo','edit-2',95);
+ begin perform public.decide_proposal('10000000-0000-0000-0000-000000000001',pid,2,'approve',null,'approve-no-reason'); exception when check_violation then blocked:=true; end;
+ if not blocked then raise exception 'reserve override without reason accepted'; end if;
+ perform public.decide_proposal('10000000-0000-0000-0000-000000000001',pid,2,'approve','alasan darurat','approve-with-reason');
+ if (select reserved from public.stock_balances where partner_id is null)<>95 then raise exception 'reserve override failed'; end if;
+ perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',true); blocked:=false;
+ begin perform public.decide_proposal('10000000-0000-0000-0000-000000000001',pid,3,'cancel','alasan','partner-cancel'); exception when insufficient_privilege then blocked:=true; end;
+ if not blocked then raise exception 'partner could decide proposal'; end if;
+end $$;
+rollback;

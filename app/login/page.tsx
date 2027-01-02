@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
 import { ArrowRight, Eye, EyeOff, ShieldCheck } from "lucide-react";
 
 export default function LoginPage() {
@@ -10,7 +11,7 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     if (!String(data.get("email")).trim() || !String(data.get("password")).trim()) {
@@ -19,8 +20,15 @@ export default function LoginPage() {
     }
     setError("");
     setLoading(true);
-    sessionStorage.setItem("miruga-demo", "true");
-    router.push("/dashboard");
+    try {
+      const { error: authError } = await createClient().auth.signInWithPassword({ email: String(data.get("email")).trim(), password: String(data.get("password")) });
+      if (authError) { setError("Email atau kata sandi tidak valid, atau layanan belum tersedia."); setLoading(false); return; }
+      router.push("/dashboard");
+      router.refresh();
+    } catch {
+      setError("Layanan autentikasi belum dikonfigurasi atau tidak tersedia.");
+      setLoading(false);
+    }
   }
 
   return (
@@ -40,7 +48,7 @@ export default function LoginPage() {
           {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
           <button disabled={loading} className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#234d3d] text-sm font-semibold text-white transition hover:bg-[#173f35] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#234d3d] disabled:opacity-60">{loading ? "Memuat..." : "Masuk"}<ArrowRight size={16} /></button>
         </form>
-        <p className="mt-6 rounded-xl bg-[#edf3e8] p-4 text-sm leading-6 text-[#526d56]">Mode demo: gunakan email dan kata sandi apa saja untuk melihat aplikasi. Data yang ditampilkan adalah data contoh.</p>
+        <p className="mt-6 rounded-xl bg-[#edf3e8] p-4 text-sm leading-6 text-[#526d56]">Masuk menggunakan akun yang disiapkan untuk proyek. Data dashboard masih berupa data contoh.</p>
       </div></section>
     </main>
   );
